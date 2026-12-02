@@ -68,50 +68,8 @@ $("btnSave").onclick = () => {
   toast("저장되었습니다"); resetForm(); renderList();
 };
 
-// 기록 목록: 최근(3일) / 전체(페이지 넘기기)
-let listMode = "recent", page = 0;
-const PAGE_SIZE = 6;
-let curTotal = 0; // 현재 모드에서 보여줄 전체 건수
-document.querySelectorAll("#listMode button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#listMode button").forEach(x => x.classList.remove("on"));
-  b.classList.add("on"); listMode = b.dataset.m; page = 0; renderList();
-  scrollToList();
-});
-// "최근 기록 / 전체 기록" 버튼이 화면 위쪽에 보이도록 이동
-function scrollToList() {
-  const y = $("listMode").getBoundingClientRect().top + window.scrollY + 25;
-  window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-}
-function goPage(n) { page = n; renderList(); scrollToList(); }
-$("pgPrev").onclick = () => goPage(page - 1);
-$("pgNext").onclick = () => goPage(page + 1);
-// 손가락으로 왼쪽/오른쪽 밀어서 페이지 넘기기
-let sx = null, sy = null;
-$("list").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-$("list").addEventListener("touchend", e => {
-  if (sx == null) return;
-  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-  sx = null;
-  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  const last = Math.max(0, Math.ceil(curTotal / PAGE_SIZE) - 1);
-  if (dx < 0 && page < last) goPage(page + 1);
-  else if (dx > 0 && page > 0) goPage(page - 1);
-});
-
 function renderList() {
-  let sorted = [...records].sort((a, b) => b.ts - a.ts);
-  if (listMode === "recent") {
-    sorted = sorted.slice(0, PAGE_SIZE); // 가장 최근 기록 6건
-  }
-  curTotal = sorted.length;
-  const last = Math.max(0, Math.ceil(sorted.length / PAGE_SIZE) - 1);
-  if (page > last) page = last;
-  if (page < 0) page = 0;
-  $("pager").classList.toggle("hidden", sorted.length === 0);
-  $("pgInfo").textContent = `${page + 1} / ${last + 1} 페이지 (총 ${sorted.length}건)`;
-  $("pgPrev").disabled = page === 0;
-  $("pgNext").disabled = page >= last;
-  sorted = sorted.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const sorted = [...records].sort((a, b) => b.ts - a.ts).slice(0, 30);
   $("list").innerHTML = sorted.length ? sorted.map(r => `
     <div class="item">
       <span class="act"><button onclick="editRec(${r.id})">수정</button><button onclick="delRec(${r.id})">삭제</button></span>
@@ -120,7 +78,7 @@ function renderList() {
         ${r.bgm != null && r.cgm != null ? `<small>(차 ${r.cgm - r.bgm > 0 ? "+" : ""}${r.cgm - r.bgm})</small>` : ""}</div>
       <div>${pill(r.bgm, r.tag, "실측")}${pill(r.cgm, r.tag, "CGM")}</div>
       ${r.memo ? `<div>📝 ${esc(r.memo)}</div>` : ""}
-    </div>`).join("") : `<p class='note'>${listMode === "recent" ? "최근 3일간 기록이 없습니다." : "아직 기록이 없습니다."}</p>`;
+    </div>`).join("") : "<p class='note'>아직 기록이 없습니다.</p>";
 }
 function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 window.delRec = (id) => { if (confirm("이 기록을 삭제할까요?")) { records = records.filter(r => r.id !== id); persist(); renderList(); } };
